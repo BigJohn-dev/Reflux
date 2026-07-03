@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>REFLUX — Energy Intelligence for EV Operators</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root{
+    --bg:#080b0a; --panel:#0f1513; --panel2:#131b18; --line:#1f2a26;
+    --txt:#e9f1ec; --muted:#728478; --dim:#46554d;
+    --solar:#ffd23f; --grid:#49a8e6; --battery:#bff04a; --generator:#ff5a4d; --mix:#3fe0c5;
+    --accent:#bff04a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:'IBM Plex Mono',monospace;
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px),
+      radial-gradient(900px 500px at 80% -10%, rgba(191,240,74,.07), transparent 70%);
+    background-size:44px 44px,44px 44px,100% 100%;
+    min-height:100vh; padding:28px 20px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  .disp{font-family:'Bricolage Grotesque',sans-serif}
+  header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;
+    border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px;
+    animation:rise .6s ease both}
+  .brand{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:38px;letter-spacing:-1.5px;line-height:1}
+  .brand b{color:var(--accent)}
+  .tag{color:var(--muted);font-size:13px;margin-top:6px}
+  .status{font-size:12px;border:1px solid var(--line);border-radius:100px;padding:7px 14px;color:var(--muted);white-space:nowrap}
+  .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--generator)}
+  .status.live .dot{background:var(--battery);box-shadow:0 0 10px var(--battery)}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;animation:rise .6s ease both}
+  .stat:nth-child(2){animation-delay:.08s}.stat:nth-child(3){animation-delay:.16s}
+  .stat .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.5px}
+  .stat .v{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:42px;line-height:1.05;margin-top:10px;letter-spacing:-1px}
+  .stat .s{color:var(--dim);font-size:12px;margin-top:8px}
+  .stat.hero .v{color:var(--accent)}
+  .stat.up .v{color:var(--mix)}
+
+  .timeline{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:22px;animation:rise .6s ease .2s both}
+  .tl-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .play{background:var(--accent);color:#0a0f06;border:none;border-radius:10px;width:46px;height:46px;font-size:18px;cursor:pointer;font-weight:700;transition:transform .15s}
+  .play:hover{transform:scale(1.06)}
+  .clock{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:30px;letter-spacing:-1px}
+  .clock span{color:var(--muted);font-size:14px;font-family:'IBM Plex Mono';font-weight:400}
+  input[type=range]{flex:1;min-width:200px;accent-color:var(--accent);height:6px}
+  .strips{display:grid;gap:8px}
+  .strip{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:12px}
+  .strip .nm{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar{display:flex;height:18px;border-radius:5px;overflow:hidden;border:1px solid var(--line)}
+  .seg{flex:1;position:relative}
+  .seg.cur{outline:2px solid #fff;outline-offset:-2px;z-index:2}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;animation:rise .6s ease both}
+  .card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}
+  .card.down{border-color:#3a2420;box-shadow:inset 0 0 40px rgba(255,90,77,.08)}
+  .card h3{font-family:'Bricolage Grotesque',sans-serif;font-size:18px;font-weight:700;margin-bottom:4px}
+  .badge{display:inline-flex;align-items:center;gap:7px;font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:5px 10px;border-radius:7px;font-weight:600;margin:10px 0}
+  .badge .d{width:8px;height:8px;border-radius:50%}
+  .gridrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;font-size:12px}
+  .gridrow .lab{color:var(--muted)}
+  .gridrow .num{font-size:18px;font-family:'Bricolage Grotesque';font-weight:700}
+  .soc{height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+  .soc i{display:block;height:100%;background:var(--battery)}
+  .reason{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.5;border-top:1px dashed var(--line);padding-top:12px;min-height:54px}
+
+  .lower{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+  @media(max-width:860px){.stats,.cards{grid-template-columns:1fr}.lower{grid-template-columns:1fr}}
+  .map{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:relative;min-height:300px;animation:rise .6s ease both;overflow:hidden}
+  .map .title,.adv .title{font-family:'Bricolage Grotesque';font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:12px}
+  .mapcanvas{position:absolute;inset:54px 18px 18px;background:
+    radial-gradient(circle at 30% 40%, rgba(73,168,230,.06),transparent 50%),
+    radial-gradient(circle at 70% 70%, rgba(191,240,74,.05),transparent 50%);
+    border:1px solid var(--line);border-radius:10px;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:30px 30px}
+  .pin{position:absolute;transform:translate(-50%,-50%);text-align:center}
+  .pin .dot{width:16px;height:16px;border-radius:50%;margin:0 auto;border:2px solid #0a0f06}
+  .pin.down .dot{animation:pulse 1.2s infinite}
+  .pin .lbl{font-size:10px;color:var(--muted);margin-top:5px;white-space:nowrap;background:rgba(8,11,10,.7);padding:1px 5px;border-radius:4px}
+
+  .adv{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;animation:rise .6s ease .1s both}
+  .answer{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:14px;font-size:13px;line-height:1.6;color:var(--txt);flex:1;min-height:120px;white-space:pre-wrap}
+  .answer.think{color:var(--muted)}
+  .askrow{display:flex;gap:8px;margin-top:12px}
+  .askrow input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:11px 13px;color:var(--txt);font-family:'IBM Plex Mono';font-size:13px}
+  .askrow button{background:var(--accent);color:#0a0f06;border:none;border-radius:9px;padding:0 18px;font-weight:700;cursor:pointer}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .chip{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:100px;padding:5px 11px;cursor:pointer}
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+  footer{text-align:center;color:var(--dim);font-size:11px;margin-top:32px}
+
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,77,.6)}70%{box-shadow:0 0 0 12px rgba(255,90,77,0)}100%{box-shadow:0 0 0 0 rgba(255,90,77,0)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+
+  window.REFLUX_API = "https://s3k5df7i4k.execute-api.us-east-1.amazonaws.com";
+  window.SNAPSHOT = {"current_hour": 20, "stations": [{"id": "lekki", "name": "Lekki Phase 1 Hub", "lat": 6.4474, "lng": 3.4736, "demand_kw": 114.7, "solar_kw": 0.0, "grid_status": "up", "battery_soc": 100, "recommended_source": "grid", "reason": "Grid is healthy and cheapest right now; pre-charging the buffer."}, {"id": "surulere", "name": "Surulere Swap Point", "lat": 6.5005, "lng": 3.358, "demand_kw": 114.7, "solar_kw": 0.0, "grid_status": "up", "battery_soc": 100, "recommended_source": "grid", "reason": "Grid is healthy and cheapest right now; pre-charging the buffer."}, {"id": "ikeja", "name": "Ikeja GRA Station", "lat": 6.581, "lng": 3.342, "demand_kw": 114.7, "solar_kw": 0.0, "grid_status": "down", "battery_soc": 21, "recommended_source": "battery", "reason": "Grid is DOWN \u2014 riding through on stored buffer. Generator stays off."}], "plans": [{"station_id": "lekki", "hours": [{"hour": 0, "demand_kw": 30.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 33}, {"hour": 1, "demand_kw": 30.5, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 40}, {"hour": 2, "demand_kw": 31.7, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 47}, {"hour": 3, "demand_kw": 35.4, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 53}, {"hour": 4, "demand_kw": 43.7, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 60}, {"hour": 5, "demand_kw": 58.3, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 67}, {"hour": 6, "demand_kw": 77.9, "solar_kw": 5.3, "grid_up": true, "source": "solar+grid", "battery_soc": 73}, {"hour": 7, "demand_kw": 96.5, "solar_kw": 12.8, "grid_up": true, "source": "solar+grid", "battery_soc": 80}, {"hour": 8, "demand_kw": 106.2, "solar_kw": 26.8, "grid_up": true, "source": "solar+grid", "battery_soc": 87}, {"hour": 9, "demand_kw": 103.4, "solar_kw": 48.5, "grid_up": true, "source": "solar+grid", "battery_soc": 93}, {"hour": 10, "demand_kw": 91.6, "solar_kw": 75.6, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 11, "demand_kw": 78.2, "solar_kw": 101.6, "grid_up": true, "source": "solar", "battery_soc": 100}, {"hour": 12, "demand_kw": 68.8, "solar_kw": 117.8, "grid_up": true, "source": "solar", "battery_soc": 100}, {"hour": 13, "demand_kw": 65.3, "solar_kw": 117.8, "grid_up": true, "source": "solar", "battery_soc": 100}, {"hour": 14, "demand_kw": 67.5, "solar_kw": 101.6, "grid_up": false, "source": "solar", "battery_soc": 100}, {"hour": 15, "demand_kw": 75.5, "solar_kw": 75.6, "grid_up": false, "source": "solar", "battery_soc": 100}, {"hour": 16, "demand_kw": 89.1, "solar_kw": 48.5, "grid_up": false, "source": "battery", "battery_soc": 86}, {"hour": 17, "demand_kw": 105.6, "solar_kw": 26.8, "grid_up": true, "source": "solar+grid", "battery_soc": 93}, {"hour": 18, "demand_kw": 119.3, "solar_kw": 12.8, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 19, "demand_kw": 123.4, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}, {"hour": 20, "demand_kw": 114.7, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}, {"hour": 21, "demand_kw": 96.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}, {"hour": 22, "demand_kw": 74.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}, {"hour": 23, "demand_kw": 55.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}]}, {"station_id": "surulere", "hours": [{"hour": 0, "demand_kw": 30.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 33}, {"hour": 1, "demand_kw": 30.5, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 40}, {"hour": 2, "demand_kw": 31.7, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 47}, {"hour": 3, "demand_kw": 35.4, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 53}, {"hour": 4, "demand_kw": 43.7, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 60}, {"hour": 5, "demand_kw": 58.3, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 67}, {"hour": 6, "demand_kw": 77.9, "solar_kw": 5.3, "grid_up": true, "source": "solar+grid", "battery_soc": 73}, {"hour": 7, "demand_kw": 96.5, "solar_kw": 12.8, "grid_up": true, "source": "solar+grid", "battery_soc": 93}, {"hour": 8, "demand_kw": 106.2, "solar_kw": 26.8, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 9, "demand_kw": 103.4, "solar_kw": 48.5, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 10, "demand_kw": 91.6, "solar_kw": 75.6, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 11, "demand_kw": 78.2, "solar_kw": 101.6, "grid_up": false, "source": "solar", "battery_soc": 100}, {"hour": 12, "demand_kw": 68.8, "solar_kw": 117.8, "grid_up": false, "source": "solar", "battery_soc": 100}, {"hour": 13, "demand_kw": 65.3, "solar_kw": 117.8, "grid_up": false, "source": "solar", "battery_soc": 100}, {"hour": 14, "demand_kw": 67.5, "solar_kw": 101.6, "grid_up": false, "source": "solar", "battery_soc": 100}, {"hour": 15, "demand_kw": 75.5, "solar_kw": 75.6, "grid_up": false, "source": "solar", "battery_soc": 100}, {"hour": 16, "demand_kw": 89.1, "solar_kw": 48.5, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 17, "demand_kw": 105.6, "solar_kw": 26.8, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 18, "demand_kw": 119.3, "solar_kw": 12.8, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 19, "demand_kw": 123.4, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}, {"hour": 20, "demand_kw": 114.7, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}, {"hour": 21, "demand_kw": 96.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}, {"hour": 22, "demand_kw": 74.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}, {"hour": 23, "demand_kw": 55.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 100}]}, {"station_id": "ikeja", "hours": [{"hour": 0, "demand_kw": 30.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 33}, {"hour": 1, "demand_kw": 30.5, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 40}, {"hour": 2, "demand_kw": 31.7, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 47}, {"hour": 3, "demand_kw": 35.4, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 53}, {"hour": 4, "demand_kw": 43.7, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 60}, {"hour": 5, "demand_kw": 58.3, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 67}, {"hour": 6, "demand_kw": 77.9, "solar_kw": 5.3, "grid_up": true, "source": "solar+grid", "battery_soc": 73}, {"hour": 7, "demand_kw": 96.5, "solar_kw": 12.8, "grid_up": true, "source": "solar+grid", "battery_soc": 80}, {"hour": 8, "demand_kw": 106.2, "solar_kw": 26.8, "grid_up": true, "source": "solar+grid", "battery_soc": 87}, {"hour": 9, "demand_kw": 103.4, "solar_kw": 48.5, "grid_up": true, "source": "solar+grid", "battery_soc": 93}, {"hour": 10, "demand_kw": 91.6, "solar_kw": 75.6, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 11, "demand_kw": 78.2, "solar_kw": 101.6, "grid_up": true, "source": "solar", "battery_soc": 100}, {"hour": 12, "demand_kw": 68.8, "solar_kw": 117.8, "grid_up": true, "source": "solar", "battery_soc": 100}, {"hour": 13, "demand_kw": 65.3, "solar_kw": 117.8, "grid_up": true, "source": "solar", "battery_soc": 100}, {"hour": 14, "demand_kw": 67.5, "solar_kw": 101.6, "grid_up": true, "source": "solar", "battery_soc": 100}, {"hour": 15, "demand_kw": 75.5, "solar_kw": 75.6, "grid_up": true, "source": "solar", "battery_soc": 100}, {"hour": 16, "demand_kw": 89.1, "solar_kw": 48.5, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 17, "demand_kw": 105.6, "solar_kw": 26.8, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 18, "demand_kw": 119.3, "solar_kw": 12.8, "grid_up": true, "source": "solar+grid", "battery_soc": 100}, {"hour": 19, "demand_kw": 123.4, "solar_kw": 0.0, "grid_up": false, "source": "battery", "battery_soc": 59}, {"hour": 20, "demand_kw": 114.7, "solar_kw": 0.0, "grid_up": false, "source": "battery", "battery_soc": 21}, {"hour": 21, "demand_kw": 96.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 27}, {"hour": 22, "demand_kw": 74.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 34}, {"hour": 23, "demand_kw": 55.1, "solar_kw": 0.0, "grid_up": true, "source": "grid", "battery_soc": 41}]}], "comparison": {"baseline_cost": 437102, "reflux_cost": 252866, "cost_saved": 184236, "savings_pct": 42, "baseline_uptime": 95.1, "reflux_uptime": 100.0}};
+</script>
+<script type="text/babel">
+const {useState,useEffect,useRef} = React;
+const SNAPSHOT = window.SNAPSHOT;
+const SRC_COLOR={solar:"var(--solar)",grid:"var(--grid)",battery:"var(--battery)",generator:"var(--generator)","solar+grid":"var(--mix)"};
+const SRC_LABEL={solar:"Solar",grid:"Grid","solar+grid":"Solar + Grid",battery:"Battery Buffer",generator:"Generator"};
+const naira=n=>"₦"+Number(n).toLocaleString();
+const hh=h=>String(h).padStart(2,"0")+":00";
+
+function App(){
+  const [data,setData]=useState(SNAPSHOT);
+  const [hour,setHour]=useState(SNAPSHOT.current_hour);
+  const [playing,setPlaying]=useState(false);
+  const [live,setLive]=useState(false);
+  const [answer,setAnswer]=useState("Ask the advisor about the network, or tap a suggestion below.");
+  const [thinking,setThinking]=useState(false);
+  const [q,setQ]=useState("");
+  const timer=useRef(null);
+  const api=window.REFLUX_API;
+
+  // Try live AWS data; fall back silently to embedded snapshot.
+  useEffect(()=>{ if(!api) return;
+    Promise.all([
+      fetch(api+"/comparison").then(r=>r.json()),
+      fetch(api+"/stations").then(r=>r.json())
+    ]).then(([cmp,st])=>{
+      if(cmp&&cmp.reflux_cost){ setData(d=>({...d,comparison:cmp,stations:st.stations||d.stations})); setLive(true); }
+    }).catch(()=>{});
+  },[]);
+
+  useEffect(()=>{ if(playing){ timer.current=setInterval(()=>setHour(h=>(h+1)%24),700);} 
+    return ()=>clearInterval(timer.current); },[playing]);
+
+  const plans=data.plans;
+  const stateAt=(plan)=>plan.hours[hour];
+  const cmp=data.comparison;
+
+  const ask=async(text)=>{
+    const question=text||q; if(!question)return;
+    setThinking(true); setAnswer("REFLUX is analysing the live network…");
+    if(api){
+      try{const r=await fetch(api+"/advisor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});
+        const j=await r.json(); setAnswer(j.answer||j.error||"No response."); }
+      catch(e){ setAnswer("Could not reach the advisor endpoint. (Check the API URL.)"); }
+    } else {
+      // offline fallback so the demo always speaks
+      const down=data.stations.find(s=>s.grid_status==="down");
+      await new Promise(r=>setTimeout(r,650));
+      setAnswer(down
+        ? `${down.name} is in a grid outage right now. It's running on its battery buffer at ${down.battery_soc}% — the diesel generator stays off. Across the network REFLUX is saving ${naira(cmp.cost_saved)} (${cmp.savings_pct}%) versus a grid-then-generator operator, at ${cmp.reflux_uptime}% uptime. Hold the buffer; recharge from solar after the grid returns.`
+        : `All stations are on grid or solar and the buffers are topped up. You're tracking ${cmp.reflux_uptime}% uptime and saving ${naira(cmp.cost_saved)} (${cmp.savings_pct}%) versus diesel. Pre-charge buffers ahead of the next forecast outage.`);
+    }
+    setThinking(false); setQ("");
+  };
+
+  const latToY=lat=>100-((lat-6.42)/(6.60-6.42))*100;
+  const lngToX=lng=>((lng-3.30)/(3.50-3.30))*100;
+
+  return (<div className="wrap">
+    <header>
+      <div>
+        <div className="brand">RE<b>FLUX</b></div>
+        <div className="tag">AI energy intelligence for EV charging & swap operators · Lagos</div>
+      </div>
+      <div className={"status"+(live?" live":"")}>
+        <span className="dot"></span>{live?"LIVE · AWS":"DEMO MODE · embedded data"}
+      </div>
+    </header>
+
+    <div className="stats">
+      <div className="stat hero"><div className="k">Cost saved today</div>
+        <div className="v">{naira(cmp.cost_saved)}</div>
+        <div className="s">{naira(cmp.reflux_cost)} vs {naira(cmp.baseline_cost)} on grid-then-diesel</div></div>
+      <div className="stat hero"><div className="k">Cheaper than baseline</div>
+        <div className="v">{cmp.savings_pct}%</div>
+        <div className="s">by using solar + battery buffer first</div></div>
+      <div className="stat up"><div className="k">Network uptime</div>
+        <div className="v">{cmp.reflux_uptime}%</div>
+        <div className="s">vs {cmp.baseline_uptime}% — no generator spin-up gaps</div></div>
+    </div>
+
+    <div className="timeline">
+      <div className="tl-top">
+        <button className="play" onClick={()=>setPlaying(p=>!p)}>{playing?"❚❚":"▶"}</button>
+        <div className="clock">{hh(hour)} <span>· hour {hour} of 24</span></div>
+        <input type="range" min="0" max="23" value={hour} onChange={e=>setHour(+e.target.value)}/>
+      </div>
+      <div className="strips">
+        {plans.map(p=>(<div className="strip" key={p.station_id}>
+          <div className="nm">{data.stations.find(s=>s.id===p.station_id)?.name||p.station_id}</div>
+          <div className="bar">{p.hours.map(h=>(
+            <div key={h.hour} className={"seg"+(h.hour===hour?" cur":"")}
+                 style={{background:SRC_COLOR[h.source]||"var(--dim)",opacity:h.grid_up?1:.92}}
+                 title={hh(h.hour)+" · "+(SRC_LABEL[h.source]||h.source)}></div>))}</div>
+        </div>))}
+      </div>
+    </div>
+
+    <div className="cards">
+      {plans.map(p=>{
+        const st=data.stations.find(s=>s.id===p.station_id)||{};
+        const now=stateAt(p);
+        const src=now.source; const down=!now.grid_up;
+        return (<div className={"card"+(down?" down":"")} key={p.station_id}>
+          <h3>{st.name}</h3>
+          <div style={{fontSize:12,color:down?"var(--generator)":"var(--mix)"}}>
+            GRID {down?"● DOWN":"● UP"}</div>
+          <div className="badge" style={{background:"rgba(255,255,255,.04)",color:SRC_COLOR[src]}}>
+            <span className="d" style={{background:SRC_COLOR[src]}}></span>{SRC_LABEL[src]||src}</div>
+          <div className="gridrow">
+            <div><div className="lab">Demand</div><div className="num">{now.demand_kw}<small> kW</small></div></div>
+            <div><div className="lab">Solar</div><div className="num">{now.solar_kw}<small> kW</small></div></div>
+          </div>
+          <div style={{marginTop:10,fontSize:12}}>
+            <div className="lab" style={{color:"var(--muted)"}}>Battery buffer · {now.battery_soc}%</div>
+            <div className="soc"><i style={{width:now.battery_soc+"%"}}></i></div>
+          </div>
+          <div className="reason">{down
+            ? "Grid is down — riding through on stored buffer. Generator stays off."
+            : (src==="solar"?"Demand fully covered by free solar.":src==="battery"?"Discharging buffer.":"Grid healthy & cheap; topping up the buffer for later.")}</div>
+        </div>);
+      })}
+    </div>
+
+    <div className="lower">
+      <div className="map">
+        <div className="title">Lagos network</div>
+        <div className="mapcanvas">
+          {plans.map(p=>{const st=data.stations.find(s=>s.id===p.station_id)||{};const now=stateAt(p);const down=!now.grid_up;
+            return (<div className={"pin"+(down?" down":"")} key={p.station_id}
+                        style={{left:lngToX(st.lng)+"%",top:latToY(st.lat)+"%"}}>
+              <div className="dot" style={{background:SRC_COLOR[now.source]}}></div>
+              <div className="lbl">{st.name?.split(" ")[0]}</div></div>);})}
+        </div>
+      </div>
+
+      <div className="adv">
+        <div className="title">⚡ REFLUX Advisor {live?"· Bedrock":""}</div>
+        <div className={"answer"+(thinking?" think":"")}>{answer}</div>
+        <div className="askrow">
+          <input value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==="Enter"&&ask()}
+                 placeholder="Ask about the network…"/>
+          <button onClick={()=>ask()}>Ask</button>
+        </div>
+        <div className="chips">
+          {["What should I do right now?","Why is a station on battery?","How much am I saving on diesel?"].map(c=>
+            <span className="chip" key={c} onClick={()=>ask(c)}>{c}</span>)}
+        </div>
+      </div>
+    </div>
+
+    <footer>REFLUX · Problem #9 · One With AI × AWS · {live?"served live from AWS":"running on embedded data — paste your API URL to go live"}</footer>
+  </div>);
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

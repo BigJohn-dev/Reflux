@@ -1,0 +1,94 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: REFLUX - AI energy intelligence for EV operators (Problem #9)
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 30
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: reflux-data
+
+Resources:
+  RefluxTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: reflux-data
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+
+  RefluxApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowHeaders: ["*"]
+        AllowMethods: ["*"]
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: reflux-api
+      CodeUri: src/
+      Handler: api.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: reflux-data
+      Events:
+        Stations:
+          Type: HttpApi
+          Properties: { ApiId: !Ref RefluxApi, Path: /stations, Method: GET }
+        Comparison:
+          Type: HttpApi
+          Properties: { ApiId: !Ref RefluxApi, Path: /comparison, Method: GET }
+        Plan:
+          Type: HttpApi
+          Properties: { ApiId: !Ref RefluxApi, Path: "/stations/{id}/plan", Method: GET }
+
+  BrainFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: reflux-brain
+      CodeUri: src/
+      Handler: brain.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: reflux-data
+      Events:
+        Refresh:
+          Type: Schedule
+          Properties: { Schedule: rate(5 minutes) }
+
+  AdvisorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: reflux-advisor
+      CodeUri: src/
+      Handler: advisor.handler
+      Environment:
+        Variables:
+          TABLE_NAME: reflux-data
+          MODEL_ID: us.anthropic.claude-haiku-4-5-20251001-v1:0
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: reflux-data
+        - Statement:
+            - Effect: Allow
+              Action: ["bedrock:InvokeModel", "bedrock:Converse"]
+              Resource: "*"
+      Events:
+        Advisor:
+          Type: HttpApi
+          Properties: { ApiId: !Ref RefluxApi, Path: /advisor, Method: POST }
+
+Outputs:
+  ApiBaseUrl:
+    Description: Base URL for the REFLUX API (paste into the dashboard)
+    Value: !Sub "https://${RefluxApi}.execute-api.${AWS::Region}.amazonaws.com"
